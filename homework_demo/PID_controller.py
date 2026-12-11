@@ -15,36 +15,38 @@ def hypoteneuse(error):
 class PID_controller(Node):
     def __init__(self, stopping_dist, P, dt, vel_max, I = 0, D = 0 ):
         super().__init__("velo_publish")
-        self.curr_pos = np.array([0,0,0])
-        self.des_pos = np.array([0,0,0])
-        self.des_positions = None
-        self.next_pos = None
-        self.got_first_msg = False
-        self.no_start_yet = True
-        self.node_i = 1
+        # self.curr_pos = np.array([0,0,0])
+        # self.des_pos = np.array([0,0,0])
+        # self.des_positions = None
+        # self.next_pos = None
+        # self.got_first_msg = False
+        # self.no_start_yet = True
+        self.node_i = 0
         self.velo_pub = self.create_publisher(
                         TwistStamped, "/vehicle/cmd_vel_enu", 10)
         self.path_sub = self.create_subscription(
                         Path, "/planned/path", self.path_parser, qos_profile_sensor_data)
         self.curr_pos_sub = self.create_subscription(
                         PoseStamped, "/mavros/local_position/pose", self.position_parse, qos_profile_sensor_data)
-        self.P = P
-        self.I = I
-        self.D = D
-        self.stopping_dist = stopping_dist
-        self.dt = dt
-        self.start_pos = 0
-        self.vel_max = vel_max
-        self.timer = self.create_timer(self.dt, self.run_controller)
+        # self.P = P
+        # self.I = I
+        # self.D = D
+        # self.stopping_dist = stopping_dist
+        # self.dt = dt
+        # self.start_pos = 0
+        # self.vel_max = vel_max
+        # self.timer = self.create_timer(self.dt, self.run_controller)
     
     def path_parser(self, msg):
-        if self.got_first_msg:
+        if msg is None:
             return
-        self.got_first_msg = True
         des_positions = []
-        #print(1)
         for elem in msg.poses:
             des_positions.append(np.array([elem.pose.position.x, elem.pose.position.y, elem.pose.position.z]))
+        
+        if des_positions != self.des_positions:
+            self.node_i = 0
+        
         self.des_positions = des_positions
 
         self.max_i = len(self.des_positions)

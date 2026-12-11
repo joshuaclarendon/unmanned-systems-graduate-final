@@ -12,10 +12,10 @@ find_package(std_srvs REQUIRED)
 ament_python_install_package(${PROJECT_NAME})
 install(PROGRAMS
   scripts/run_vehicle_adapter.py # provided
-  scripts/planner_node.py # yours
-  scripts/waypoint_follower.py # yours
-  scripts/flight_logger.py
-  scripts/path_publisher.py
+  scripts/run_waypoint_follower.py # yours
+  scripts/run_flight_logger.py
+  scripts/run_path_planner.py
+  scripts/run_camera_detector.py
   DESTINATION lib/${PROJECT_NAME})
 add_executable(cpp_subscriber src/cpp_subscriber.cpp)
 target_compile_features(cpp_subscriber PUBLIC cxx_std_17)

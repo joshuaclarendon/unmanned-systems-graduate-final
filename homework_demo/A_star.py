@@ -5,6 +5,11 @@ from __future__ import annotations
 
 import argparse
 import math
+import rclpy
+from rclpy.node import Node
+from rclpy.qos import qos_profile_sensor_data
+from geometry_msgs.msg import PoseStamped
+from apriltag_msgs.msg import AprilTagDetectionArray
 import matplotlib.pyplot as plt
 import matplotlib.patches as patches
 from homework_demo.nodes import run_control
@@ -89,13 +94,32 @@ class GridSpace:
         """
         return int((x - self.min_x + self.step_size) / self.step_size) + int((y - self.min_y)*(self.max_x-self.min_x)/(self.step_size**2))
 
-class AStar:
+class AStar(Node):
     def __init__(self, grid: GridSpace, start, goal, desAlt):
+        super().__init__("path_publisher")
+        # self.curr_pos = np.array([0,0,0])
+        # self.des_pos = np.array([0,0,0])
+        # self.des_positions = None
+        # self.next_pos = None
+        # self.got_first_msg = False
+        # self.no_start_yet = True
         self.grid = grid
-        self.goal = goal
-        self.start = start
+        #self.goal = goal
+        #self.start = start
         self.desAlt = desAlt
+        self.path_pub = self.create_publisher(
+                        Path, "/planned/path", 10)
+        self.curr_pos_sub = self.create_subscription(
+                        PoseStamped, "/mavros/local_position/pose", self.position_parse, qos_profile_sensor_data)
+        self.april_pos_sub = self.create_subscription(
+                                AprilTagDetectionArray, "/tag_detections", self.april_position_parse, 10)
 
+    def april_position_parse(self, message):
+        self.goal = [message.pose.position.x, message.pose.position.y]
+    
+    def position_parse(self, message):
+        self.start = [message.pose.postion.x, message.pose.position.y]
+    
     def find_dist(self, x1, y1, x2, y2):
             """Finds the Euclidean distance between two points.
     
@@ -543,3 +567,14 @@ class AStar:
 # Main Dijkstra script
 # ---------------------------------------------------------------------------
 
+def run_camera_detector(dist_change):
+    rclpy.init()
+    node = Camera(dist_change=dist_change)
+    try:
+        rclpy.spin(node)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        node.destroy_node()
+        if rclpy.ok():
+            rclpy.shutdown()

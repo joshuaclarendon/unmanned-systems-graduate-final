@@ -37,7 +37,7 @@ def enu_to_ned_velocity(vx_e: float, vy_n: float, vz_u: float) -> tuple:
 class VehicleAdapter(Node):
     def __init__(self) -> None:
         super().__init__("vehicle_adapter")
-        self.declare_parameter("connection", "udpin:0.0.0.0:14553")
+        self.declare_parameter("connection", "udpin:0.0.0.0:14551")
         self.declare_parameter("cmd_topic", "/vehicle/cmd_vel_enu")
         self.declare_parameter("rate_hz", 10.0)
         self.declare_parameter("cmd_timeout_s", 0.5)
