@@ -27,7 +27,7 @@ def quat_to_rot(q):
 
 
 def pixel_to_enu(u, v, drone_pos, drone_quat):
-    """Ground position (east, north) of the tag seen at pixel (u, v), or None."""
+    """Ground position (east, north) of the tag seen at pixel (u, v)."""
     right = (u - CX) / FOCAL_PX                       # image right = body right
     down = (v - CY) / FOCAL_PX                        # image down  = body backward
     ray_body = np.array([-down, -right, -1.0])        # (forward, left, up): the camera looks down
@@ -35,8 +35,6 @@ def pixel_to_enu(u, v, drone_pos, drone_quat):
     rot = quat_to_rot(drone_quat)
     cam = np.asarray(drone_pos, dtype=float) + rot @ np.asarray(CAMERA_OFFSET_BODY)
     ray = rot @ ray_body
-    if ray[2] >= -1e-6:                               # ray does not point at the ground
-        return None
     s = (TAG_HEIGHT - cam[2]) / ray[2]                # distance along the ray to the ground
     ground = cam + s * ray
     return ground[0], ground[1]

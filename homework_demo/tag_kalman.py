@@ -13,7 +13,7 @@ measured by position only.
             x = x + K (z - H x)     P = (I - K H) P
 
 While the tag is out of view there are no updates, so the filter only predicts: the estimate
-keeps moving at the last estimated velocity (at most MAX_TAG_SPEED, for at most MAX_PREDICT_S).
+keeps moving at the last estimated velocity.
 """
 import numpy as np
 
@@ -24,9 +24,6 @@ Q_STD = 0.5           # m/s^2   how quickly the tag can change velocity. Bigger 
                       #         faster but the velocity estimate is noisier.
                       #         Mostly the ratio Q_STD / MEAS_STD matters, not the two values
 INIT_VEL_STD = 0.5    # m/s     uncertainty of the starting velocity (the filter starts at zero)
-MAX_PREDICT_S = 10.0  # s       stop moving the estimate forward after this long without a fix
-MAX_TAG_SPEED = 0.5   # m/s     the tag is never faster than this (the course tag peaks near 0.4),
-                      #         so predictions use at most this speed
 # ---------------------------------------------------------------------------------------------
 
 H = np.array([[1.0, 0.0, 0.0, 0.0],
@@ -76,18 +73,13 @@ class TagKalmanFilter:
             self.P = np.diag([MEAS_STD ** 2, MEAS_STD ** 2, INIT_VEL_STD ** 2, INIT_VEL_STD ** 2])
             self.t = t
             return
-        if t <= self.t:                          # old or repeated fix
-            return
         self.predict(t - self.t)
         self.update(z)
         self.t = t
 
     def estimate(self, t):
         """Predicted tag position and velocity at time t (does not change the filter).
-        Same as predict(): position + dt * velocity, with the speed capped at MAX_TAG_SPEED."""
-        dt = min(max(t - self.t, 0.0), MAX_PREDICT_S)
+        Same as predict(): position + dt * velocity."""
+        dt = t - self.t
         vel = self.x[2:]
-        speed = np.linalg.norm(vel)
-        if speed > MAX_TAG_SPEED:
-            vel = vel * MAX_TAG_SPEED / speed
         return self.x[:2] + dt * vel, vel
