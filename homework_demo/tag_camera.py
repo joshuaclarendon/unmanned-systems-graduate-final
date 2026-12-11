@@ -37,4 +37,4 @@ def pixel_to_enu(u, v, drone_pos, drone_quat):
     ray = rot @ ray_body
     s = (TAG_HEIGHT - cam[2]) / ray[2]                # distance along the ray to the ground
     ground = cam + s * ray
-    return ground[0], ground[1]
+    return [ground[0], ground[1]]

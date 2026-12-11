@@ -7,6 +7,7 @@ from apriltag_msgs.msg import AprilTagDetectionArray
 from homework_demo.PID_controller import hypoteneuse
 from homework_demo.rotations import rotation_matrix
 from scipy.spatial.transform import Rotation as R
+from homework_demo.tag_camera import pixel_to_enu
 
 class Camera(Node):
     def __init__(self, dist_change, starting_rel_pos=[6,0]):
@@ -15,8 +16,10 @@ class Camera(Node):
         self.dist_change = dist_change
         self.starting_rel_pos = starting_rel_pos
         self.current_pos = None
-        self.start_yet = False
+        self.first_detection = False
         self.first_pos = True
+        self.drone_pos = None
+        self.drone_quat = None
         self.camera_pub = self.create_publisher(
                         PoseStamped, "/april_tag/location", 10)
         self.starting_pos = None
@@ -28,47 +31,43 @@ class Camera(Node):
     def start_position(self, message):
         if message is None:
             return
+        self.drone_pos = message.pose.position
+        self.drone_quat = message.pose.quaternion
         if self.first_pos:
             self.first_pos = False
             self.starting_pos = [message.pose.position.x + self.starting_rel_pos[0], message.pose.position.y + self.starting_rel_pos[1]]
-        r = R.from_quat([message.pose.orientation.x, message.pose.orientation.y, message.pose.orientation.z, message.pose.orientation.w])
-        self.rot_mat = rotation_matrix(theta = r.as_euler()[0], x = message.pose.position.x, y = message.pose.position.y)
     
     def post_detection(self):
         new_message = PoseStamped()
-        new_message.pose.position.x = self.current_pos[0]
-        new_message.pose.position.y = self.current_pos[1]
-        new_message.pose.position.z = 0.
-        #self.get_logger().info("Position published!")
-        self.camera_pub.publish(new_message)
+        if self.current_pos is not None:
+            new_message.header.stamp = self.curr_time
+            new_message.pose.position.x = self.current_pos[0]
+            new_message.pose.position.y = self.current_pos[1]
+            new_message.pose.position.z = 0.
+            self.camera_pub.publish(new_message)
     
     def detection(self, message):
         if message.detections == []:
-            if self.start_yet: 
+            if not self.first_detection: 
                 #self.get_logger().info("Already started!")
-                self.current_pos = self.previous_pos
-            elif self.starting_pos is not None:
-                #self.get_logger().info("Getting start position!")
                 self.current_pos = self.starting_pos
-                self.start_yet = True
             else:
                 #self.get_logger().info("Nothing yet!")
                 self.current_pos = None
         else:
-            prospective_pos = self.rot_mat @ np.array([message.detections.centre.x, message.detections.centre.y])
-            prospective_pos = prospective_pos[:-1]
-            if self.previous_pos is None:
+            prospective_pos = pixel_to_enu(u = message.detections.centre.x, v = message.detections.centre.y, drone_pos = self.drone_pos, drone_quat = self.drone_quat)
+            prospective_time = message.detections.header.stamp
+            self.first_detection = True
+            if self.previous_pos is None or hypoteneuse(prospective_pos-self.previous_pos) > self.dist_change:
                 self.current_pos = prospective_pos
-            elif hypoteneuse(prospective_pos-self.previous_pos) > self.dist_change:
-                self.current_pos = prospective_pos
+                self.curr_time = prospective_time
             else:
                 self.current_pos = self.previous_pos
+                self.curr_time = self.prev_time
         #self.get_logger().info(str(self.previous_pos))
-        if self.current_pos == None:
-            return
-        else:
-            self.previous_pos = self.current_pos
-            self.post_detection()
+        self.previous_pos = self.current_pos
+        self.prev_time = self.curr_time
+        self.post_detection()
 
 
 def run_camera_detector(dist_change):
