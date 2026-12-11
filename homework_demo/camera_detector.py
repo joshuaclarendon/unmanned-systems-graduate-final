@@ -4,10 +4,11 @@ from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
 from geometry_msgs.msg import PoseStamped
 from apriltag_msgs.msg import AprilTagDetectionArray
-from homework_demo.PID_controller import hypoteneuse
-from homework_demo.rotations import rotation_matrix
 from scipy.spatial.transform import Rotation as R
 from homework_demo.tag_camera import pixel_to_enu
+
+def hypoteneuse(error):
+    return (error[0]**2 + error[1]**2 + error[2] **2)**0.5
 
 class Camera(Node):
     def __init__(self, dist_change, starting_rel_pos=[6,0]):

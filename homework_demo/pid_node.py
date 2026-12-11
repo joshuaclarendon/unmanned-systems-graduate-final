@@ -2,38 +2,73 @@ import math
 
 import rclpy
 from rclpy.node import Node
-
+import numpy as np
 from geometry_msgs.msg import PoseStamped, TwistStamped
-from mavros_msgs.msg import AttitudeTarget
-from apriltag_msgs.msg import AprilTagDetectionArray
+from nav_msgs.msg import Odometry
+from rclpy.qos import qos_profile_sensor_data
+from homework_demo.camera_detector import hypoteneuse
 
 
-class PID:
+class PIDController(Node):
     """Basic single-axis PID controller."""
 
-    def __init__(self, kp, ki, kd, limit):
+    def __init__(self, kp, ki, kd, limit, dt, min_error):
+        super().__init__("pid_controller")
         self.kp = kp
         self.ki = ki
         self.kd = kd
         self.limit = limit
+        self.min_error = min_error
+        self.current_feedforward = None
+        self.des_pos = None
+        self.current_pos = None
         self.integral = 0.0
         self.previous_error = 0.0
-
-    def update(self, error, dt):
-        if dt <= 0.0:
-            return 0.0
-
-        self.integral += error * dt
-        derivative = (error - self.previous_error) / dt
-
-        output = (
-            self.kp * error
-            + self.ki * self.integral
-            + self.kd * derivative
+        self.pose_feedback_sub = self.create_subscription(
+                    PoseStamped,
+                    "/mavros/local_position/pose",
+                    self.position_parse,
+                    10
+                )
+                
+        self.waypoint_sub = self.create_subscription(
+                            Odometry,
+                            "/tracking/reference",
+                            self.waypoint_parse,
+                            10
+                )
+        
+        self.velo_publish = self.create_publisher(
+            TwistStamped, "/vehicle/cmd_vel_enu", qos_profile_sensor_data
         )
 
+        self.create_timer(dt, self.update)
+        
+    def waypoint_parse(self, message):
+        if message is not None:
+            self.current_feedforward = [message.twist.twist.linear.x, message.twist.twist.linear.y, message.twist.twist.linear.z]
+            self.des_pos = [message.pose.pose.position.x, message.pose.pose.position.y, message.pose.pose.position.z]
+
+    def position_parse(self, message):
+        if message is not None:
+            self.current_pos = [message.position.pose.x, message.position.pose.y, message.position.pose.z]
+    
+    
+    def update(self):
+        if self.des_pos is None or self.current_pos is None or self.current_feedforward is None:
+            return
+        error = self.des_pos - self.current_pos
+        if hypoteneuse(error=error) >= self.min_error:
+            self.integral += error * self.dt
+            derivative = (error - self.previous_error) / self.dt
+            output = self.kp * error + self.ki * self.integral + self.kd * derivative + self.current_feedforward
+            output = np.clip(output, -self.limit, self.limit)
+        else:
+            output = [0,0,0]
         self.previous_error = error
-        return max(-self.limit, min(self.limit, output))
+        new_message = TwistStamped()
+        new_message.twist.linear =  output
+        self.velo_publish.publish(new_message)
 
 
 class PIDController(Node):
@@ -41,54 +76,61 @@ class PIDController(Node):
     def __init__(self):
         super().__init__("pid_controller")
 
-        self.gravity = 9.81
-        self.max_angle = math.radians(20.0)
-        self.camera_width = 320
-        self.camera_height = 240
-        self.tag_id = 0
+        # self.gravity = 9.81
+        # self.max_angle = math.radians(20.0)
+        # self.camera_width = 320
+        # self.camera_height = 240
+        # self.tag_id = 0
 
-        # Example gains only; these have not been tuned for the vehicle.
-        self.position_pid_x = PID(0.75, 0.0, 0.10, 1.0)
-        self.position_pid_y = PID(0.75, 0.0, 0.10, 1.0)
-        self.position_pid_z = PID(0.80, 0.0, 0.00, 0.35)
+        # # Example gains only; these have not been tuned for the vehicle.
+        # self.position_pid_x = PID(0.75, 0.0, 0.10, 1.0)
+        # self.position_pid_y = PID(0.75, 0.0, 0.10, 1.0)
+        # self.position_pid_z = PID(0.80, 0.0, 0.00, 0.35)
 
-        self.velocity_pid_x = PID(1.0, 0.0, 0.05, 3.0)
-        self.velocity_pid_y = PID(1.0, 0.0, 0.05, 3.0)
-        self.velocity_pid_z = PID(1.0, 0.0, 0.05, 3.0)
+        # self.velocity_pid_x = PID(1.0, 0.0, 0.05, 3.0)
+        # self.velocity_pid_y = PID(1.0, 0.0, 0.05, 3.0)
+        # self.velocity_pid_z = PID(1.0, 0.0, 0.05, 3.0)
 
-        self.tag_pid_forward = PID(0.006, 0.0, 0.0, 0.45)
-        self.tag_pid_right = PID(0.006, 0.0, 0.0, 0.45)
+        # self.tag_pid_forward = PID(0.006, 0.0, 0.0, 0.45)
+        # self.tag_pid_right = PID(0.006, 0.0, 0.0, 0.45)
 
-        self.desired_position = [0.0, 0.0, 2.0]
-        self.desired_velocity = [0.0, 0.0, 0.0]
+        # self.desired_position = [0.0, 0.0, 2.0]
+        # self.desired_velocity = [0.0, 0.0, 0.0]
 
-        self.actual_position = [0.0, 0.0, 0.0]
-        self.actual_velocity = [0.0, 0.0, 0.0]
-        self.current_yaw = 0.0
+        # self.actual_position = [0.0, 0.0, 0.0]
+        # self.actual_velocity = [0.0, 0.0, 0.0]
+        # self.current_yaw = 0.0
+        
+        # self.desired_position = None
+        # self.desired_velocity = None
+        
+        # self.actual_position = None
+        # self.actual_velocity = None
+        # self.current_yaw = None
 
-        self.position_ready = False
-        self.velocity_ready = False
-        self.setpoint_ready = False
+        # self.position_ready = False
+        # self.velocity_ready = False
+        # self.setpoint_ready = False
 
-        self.mode = "WAYPOINT"
-        self.tag_center = None
-        self.tag_time = None
+        # self.mode = "WAYPOINT"
+        # self.tag_center = None
+        # self.tag_time = None
 
         # These topics and message types are examples. Confirm them with
-        # your teammates and the actual ROS 2 package interfaces.
-        self.position_sub = self.create_subscription(
-            PoseStamped,
-            "/desired_position",
-            self.position_command,
-            10
-        )
+        # # your teammates and the actual ROS 2 package interfaces.
+        # self.position_sub = self.create_subscription(
+        #     PoseStamped,
+        #     "/desired_position",
+        #     self.position_command,
+        #     10
+        # )
 
-        self.velocity_sub = self.create_subscription(
-            TwistStamped,
-            "/desired_velocity",
-            self.velocity_command,
-            10
-        )
+        # self.velocity_sub = self.create_subscription(
+        #     TwistStamped,
+        #     "/desired_velocity",
+        #     self.velocity_command,
+        #     10
+        # )
 
         self.pose_feedback_sub = self.create_subscription(
             PoseStamped,
@@ -96,26 +138,33 @@ class PIDController(Node):
             self.position_feedback,
             10
         )
-
-        self.velocity_feedback_sub = self.create_subscription(
-            TwistStamped,
-            "/mavros/local_position/velocity_local",
-            self.velocity_feedback,
-            10
+        
+        self.pose_feedback_sub = self.create_subscription(
+                    Odometry,
+                    "/tracking/reference",
+                    self.position_feedback,
+                    10
         )
 
-        self.tag_sub = self.create_subscription(
-            AprilTagDetectionArray,
-            "/tag_detections",
-            self.tag_callback,
-            10
-        )
+        # self.velocity_feedback_sub = self.create_subscription(
+        #     TwistStamped,
+        #     "/mavros/local_position/velocity_local",
+        #     self.velocity_feedback,
+        #     10
+        # )
 
-        self.attitude_pub = self.create_publisher(
-            AttitudeTarget,
-            "/mavros/setpoint_raw/attitude",
-            10
-        )
+        # self.tag_sub = self.create_subscription(
+        #     AprilTagDetectionArray,
+        #     "/tag_detections",
+        #     self.tag_callback,
+        #     10
+        # )
+
+        # self.attitude_pub = self.create_publisher(
+        #     AttitudeTarget,
+        #     "/mavros/setpoint_raw/attitude",
+        #     10
+        # )
 
         self.last_control_time = self.get_clock().now()
         self.control_timer = self.create_timer(0.05, self.control_loop)
@@ -139,15 +188,7 @@ class PIDController(Node):
         self.setpoint_ready = True
 
     def position_feedback(self, msg):
-        self.actual_position = [
-            msg.pose.position.x,
-            msg.pose.position.y,
-            msg.pose.position.z
-        ]
-
-        q = msg.pose.orientation
-        sin_yaw = 2.0 * (q.w * q.z + q.x * q.y)
-        cos_yaw = 1.0 - 2.0 * (q.y * q.y + q.z * q.z)
+        
         self.current_yaw = math.atan2(sin_yaw, cos_yaw)
 
         self.position_ready = True

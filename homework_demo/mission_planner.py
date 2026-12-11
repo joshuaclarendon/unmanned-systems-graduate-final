@@ -60,29 +60,39 @@ class MissionPlanner:
         drone = (float(drone[0]), float(drone[1]))
         tag_in_view = self.kf.started() and t - self.kf.t < IN_VIEW_S
         target, feedforward = drone, (0.0, 0.0)
+        tag, tag_vel = self.kf.estimate(t)
+        tag_soon = tag + AHEAD_S * tag_vel
+        if tag_in_view and segment_is_safe(drone, tag) and segment_is_safe(tag, tag_soon):
+            target = tag                                   # straight to the tag
+            if np.linalg.norm(tag_vel) > STOPPED_SPEED:
+                feedforward = FEEDFORWARD_GAIN * tag_vel
+            self.path = []
+        else:
+            goal = tag + DETOUR_LEAD_S * tag_vel
+            target = self.follow_path_to(drone, goal, t)   # around the obstacle
 
-        if self.phase == "ROUTE":
-            if not self.path:
-                self.path = self.grid.plan(drone, HANDOFF)
-            target = next_point(self.path, drone) or HANDOFF
-            if math.dist(drone, HANDOFF) < HANDOFF_RADIUS:
-                self.phase = "HOLD"
+        # if self.phase == "ROUTE":
+        #     if not self.path:
+        #         self.path = self.grid.plan(drone, HANDOFF)
+        #     target = next_point(self.path, drone) or HANDOFF
+        #     if math.dist(drone, HANDOFF) < HANDOFF_RADIUS:
+        #         self.phase = "HOLD"
 
-        if self.phase == "HOLD":
-            target = HANDOFF
-            if tag_in_view:
-                self.phase = "TRACK"
+        # if self.phase == "HOLD":
+        #     target = HANDOFF
+        #     if tag_in_view:
+        #         self.phase = "TRACK"
 
-        if self.phase == "TRACK":
-            tag, tag_vel = self.kf.estimate(t)
-            tag_soon = tag + AHEAD_S * tag_vel
-            if tag_in_view and segment_is_safe(drone, tag) and segment_is_safe(tag, tag_soon):
-                target = tag                                   # straight to the tag
-                if np.linalg.norm(tag_vel) > STOPPED_SPEED:
-                    feedforward = FEEDFORWARD_GAIN * tag_vel
-                self.path = []
-            else:
-                goal = tag + DETOUR_LEAD_S * tag_vel
-                target = self.follow_path_to(drone, goal, t)   # around the obstacle
+        # if self.phase == "TRACK":
+        #     tag, tag_vel = self.kf.estimate(t)
+        #     tag_soon = tag + AHEAD_S * tag_vel
+        #     if tag_in_view and segment_is_safe(drone, tag) and segment_is_safe(tag, tag_soon):
+        #         target = tag                                   # straight to the tag
+        #         if np.linalg.norm(tag_vel) > STOPPED_SPEED:
+        #             feedforward = FEEDFORWARD_GAIN * tag_vel
+        #         self.path = []
+        #     else:
+        #         goal = tag + DETOUR_LEAD_S * tag_vel
+        #         target = self.follow_path_to(drone, goal, t)   # around the obstacle
 
         return (float(target[0]), float(target[1])), (float(feedforward[0]), float(feedforward[1]))
