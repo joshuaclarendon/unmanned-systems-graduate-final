@@ -44,7 +44,7 @@ class GridPlanner:
         Returns [] if there is no path."""
         start = self.nearest_free_cell(start_xy)
         goal = self.nearest_free_cell(goal_xy)
-
+        #print(str(goal))
         def h(c):                                   # heuristic: straight-line distance to goal
             return CELL * math.hypot(c[0] - goal[0], c[1] - goal[1])
 

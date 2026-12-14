@@ -39,7 +39,7 @@ class TagPlanner(Node):
         self.poses = deque(maxlen=50)     # recent (time, position, quaternion)
         self.phase = self.planner.phase
 
-        self.create_subscription(PoseStamped, "/mavros/local_position/pose", self.on_pose,
+        self.create_subscription(PoseStamped, "/mavros/mavros/local_position/pose", self.on_pose,
                                  qos_profile_sensor_data)
         self.create_subscription(PoseStamped, "/april_tag/location", self.on_detections,
                                  10)
@@ -52,19 +52,14 @@ class TagPlanner(Node):
 
     def on_pose(self, msg):
         p, q = msg.pose.position, msg.pose.orientation
+        #self.get_logger().info("Pose received!" + str((msg.pose.position)))
         self.poses.append((to_seconds(msg.header.stamp), (p.x, p.y, p.z), (q.x, q.y, q.z, q.w)))
 
     def on_detections(self, msg):
-        # if not self.poses or not msg.detections:
-        #     return
-        # det = msg.detections[0]                   # there is only one tag
         t = to_seconds(msg.header.stamp)
-        # # pose closest in time to the image, so the drone's tilt matches the picture
-        # pose = min(self.poses, key=lambda s: abs(s[0] - t))
-        # tag = pixel_to_enu(det.centre.x, det.centre.y, pose[1], pose[2])
         if not self.planner.kf.started():
-            self.get_logger().info(f"Tag first seen at ({msg.pose.position.x:.2f}, {msg.pose.position.y[1]:.2f})")
-        self.planner.add_tag_fix(t, msg.pose.position.x, msg.pose.position.y[1][1])
+            self.get_logger().info(f"Tag first seen at ({msg.pose.position.x:.2f}, {msg.pose.position.y:.2f})")
+        self.planner.add_tag_fix(t, msg.pose.position.x, msg.pose.position.y)
 
     def tick(self):
         if not self.poses:
@@ -88,7 +83,7 @@ class TagPlanner(Node):
         self.ref_pub.publish(msg)
 
 
-def main():
+def runTagPlanner():
     rclpy.init()
     node = TagPlanner()
     try:
