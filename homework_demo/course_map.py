@@ -4,7 +4,6 @@ Copied from webots_lab/maps/graduate.json
 import math
 
 # Tuning
-HANDOFF = (0.0, 6.0)          # m, where the tag waits (east, north)
 ALTITUDE = 2.0                # m, flight altitude
 FOOTPRINT_RADIUS = 0.35       # m, drone size (from the map file)
 REQUIRED_CLEARANCE = 0.25     # m, required gap between the footprint and any obstacle (graded)

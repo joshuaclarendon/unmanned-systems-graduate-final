@@ -17,7 +17,6 @@ from geometry_msgs.msg import PoseStamped
 from nav_msgs.msg import Odometry
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
-from apriltag_msgs.msg import AprilTagDetectionArray
 
 from .course_map import ALTITUDE
 from .mission_planner import MissionPlanner
@@ -52,7 +51,6 @@ class TagPlanner(Node):
 
     def on_pose(self, msg):
         p, q = msg.pose.position, msg.pose.orientation
-        #self.get_logger().info("Pose received!" + str((msg.pose.position)))
         self.poses.append((to_seconds(msg.header.stamp), (p.x, p.y, p.z), (q.x, q.y, q.z, q.w)))
 
     def on_detections(self, msg):

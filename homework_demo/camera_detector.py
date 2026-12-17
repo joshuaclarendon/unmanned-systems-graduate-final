@@ -4,7 +4,6 @@ from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
 from geometry_msgs.msg import PoseStamped
 from apriltag_msgs.msg import AprilTagDetectionArray
-from scipy.spatial.transform import Rotation as R
 from homework_demo.tag_camera import pixel_to_enu
 
 def hypoteneuse(error):

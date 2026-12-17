@@ -1,6 +1,5 @@
 """ camera detection """
 import math
-
 import numpy as np
 
 # ---- Tuning / camera geometry (from the lab's Iris proto) ------------------------------------

@@ -15,12 +15,10 @@ Use:
 target is the point to fly to (east, north) and feedforward is a velocity (east, north) for the
 controller. planner.phase says which phase it is in.
 """
-import math
-
 import numpy as np
 
 from .astar import GridPlanner, next_point
-from .course_map import HANDOFF, segment_is_safe
+from .course_map import segment_is_safe
 from .tag_kalman import TagKalmanFilter
 
 # Tuning 
