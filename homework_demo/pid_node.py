@@ -13,7 +13,7 @@ class PIDController(Node):
     said waypoint using PID controller architecture."""
 
     def __init__(self, kp: float, ki: float, kd: float, vel_limit: float, dt: float, min_error: float):
-        """_summary_
+        """Initialize PIDController Node.
 
         Args:
             kp (float): Proportional constant
@@ -42,7 +42,7 @@ class PIDController(Node):
         # Initial message to terminal that Node has been started
         self.get_logger().info("Position controller ready. Waiting for waypoint.")
         
-        # Initialize position and waypoint subscription, and velocoty publisher
+        # Initialize position and waypoint subscription, and velocity publisher
         self.pose_feedback_sub = self.create_subscription(
                     PoseStamped,
                     "/mavros/mavros/local_position/pose",
