@@ -37,6 +37,50 @@ class GridPlanner:
         if c in self.free:
             return c
         return min(self.free, key=lambda f: (f[0] - c[0]) ** 2 + (f[1] - c[1]) ** 2)
+    
+    def heading(self, x1, x2, y1, y2):
+        """Finds the heading of the path between two points.
+        
+            Args:
+                x1 (float): Eastward position 1.
+                y1 (float): Northward position 1.
+                x2 (float): Eastward position 2.
+                y2 (float): Northward position 2.
+        
+            Returns:
+                (float): Path heading (rad).
+            """
+        return math.atan2(y1-y2,x1-x2)
+    
+    def simplify_waypoints(self, path):
+        """Removes redundant waypoints from a path. Primarily for plotting purposes.
+
+        Args:
+            x_waypoints (list): List of waypoints eastward coordinates.
+            y_waypoints (list): List of waypoints northward coordinates.
+
+        Returns:
+            x_reduced, y_reduced (list): Lists of the reduced waypoints.
+        """
+    # Initialize loop variables.
+        reduced_path = [path[0]]
+        step_curr = path[0]
+        step_temp = path[1]
+        current_heading = self.heading(step_curr[0], step_temp[0], step_curr[1], step_temp[1])
+        i = 2
+        # Iterates over every waypoint.
+        while i < len(path):
+            step_temp = path[i]
+            temp_heading = self.heading(step_curr[0], step_temp[0], step_curr[1], step_temp[1])
+            # If a waypoint deviates off of the current heading, it is deemed 'necessary'
+            # and added to the reduced waypoint lists.
+            if temp_heading != current_heading or i == len(path)-1:
+                current_heading = self.heading(path[i-1][0], step_temp[0], path[i-1][1], step_temp[1])
+                step_curr = step_temp
+                reduced_path.append(path[i-1])
+            i = i+1
+        reduced_path.append(path[len(path)-1])
+        return reduced_path
 
     # -- A* --
     def plan(self, start_xy, goal_xy):
@@ -74,7 +118,11 @@ class GridPlanner:
         while c is not None:                        # walk back from the goal to the start
             path.append(self.cell_to_xy(c))
             c = parent[c]
-        return path[::-1]
+        if len(path) > 3:
+            path = self.simplify_waypoints(path[::-1])
+        else:
+            path = path[::-1]
+        return path
 
 
 def next_point(path, drone_xy):

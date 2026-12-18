@@ -77,7 +77,7 @@ class PIDController(Node):
             
             # Prints desired position when it changes
             if des_pos is not self.des_pos:
-                self.get_logger().info(f"Navigating to ({message.pose.position.x:.2f}, {message.pose.position.y:.2f})")
+                self.get_logger().info(f"Navigating to ({message.pose.pose.position.x:.2f}, {message.pose.pose.position.y:.2f})")
             self.des_pos = des_pos
 
     def position_parse(self, message: PoseStamped):

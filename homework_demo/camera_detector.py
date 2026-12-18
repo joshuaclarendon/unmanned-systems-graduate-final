@@ -40,6 +40,7 @@ class Camera(Node):
         self.previous_pos = None
         self.current_pos = None
         self.first_detection = False
+        self.first_first_detection = True
         self.first_pos = True
         self.drone_pos = None
         self.drone_quat = None
@@ -110,7 +111,9 @@ class Camera(Node):
             # then the function knows we are at the start of the process and outputs the
             # known April Tag starting position as the April Tag position.
             if not self.first_detection:
-                self.get_logger().info(f"April Tag starting position at ({message.pose.position.x:.2f}, {message.pose.position.y:.2f})")
+                if self.first_first_detection:
+                    self.get_logger().info(f"April Tag starting position at ({self.starting_rel_pos[0]:.2f}, {self.starting_rel_pos[1]:.2f})")
+                    self.first_first_detection=False
                 self.current_pos = self.starting_pos
                 
             # If there is no April Tag detected, and an April Tag has been detected before

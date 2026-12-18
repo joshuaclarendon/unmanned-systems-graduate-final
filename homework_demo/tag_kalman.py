@@ -20,7 +20,7 @@ import numpy as np
 # ---- Tuning ---------------------------------------------------------------------------------
 MEAS_STD = 0.3        # m       noise of one tag position fix. Bigger = smoother but slower estimate.
                       #         Includes the error from the drone swaying (0.05 for a still camera)
-Q_STD = 0.5           # m/s^2   how quickly the tag can change velocity. Bigger = follows turns
+Q_STD = 0.5          # m/s^2   how quickly the tag can change velocity. Bigger = follows turns
                       #         faster but the velocity estimate is noisier.
                       #         Mostly the ratio Q_STD / MEAS_STD matters, not the two values
 INIT_VEL_STD = 0.5    # m/s     uncertainty of the starting velocity (the filter starts at zero)
@@ -73,6 +73,8 @@ class TagKalmanFilter:
             self.P = np.diag([MEAS_STD ** 2, MEAS_STD ** 2, INIT_VEL_STD ** 2, INIT_VEL_STD ** 2])
             self.t = t
             return
+        if (east**2+(north-6)**2)**0.5 <= 1:
+            self.x = np.array([east, north, 0.0, 0.0])
         self.predict(t - self.t)
         self.update(z)
         self.t = t

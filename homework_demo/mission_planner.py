@@ -22,7 +22,7 @@ from .course_map import segment_is_safe
 from .tag_kalman import TagKalmanFilter
 
 # Tuning 
-HANDOFF_RADIUS = 0.25     # m, ROUTE ends when the drone is this close to the handoff
+HANDOFF_RADIUS = 0.3     # m, ROUTE ends when the drone is this close to the handoff
 IN_VIEW_S = 0.5           # s, the tag counts as "in view" if it was detected this recently
 REPLAN_S = 0.5            # s, how often A* is rerun while going around an obstacle
 FEEDFORWARD_GAIN = 1.0    # times the tag's estimated velocity sent as feedforward (0 = none)
